@@ -5,9 +5,9 @@
 -->
 <resources>
     <!-- Branding (provisional) -->
-    <string name="app_name">BURDEW</string>
+    <string name="app_name">Dave</string>
     <string name="tagline">Your Utility Bills, Made Easier.</string>
-    <string name="independent_notice">BURDEW is an independent service. It is not an official government, electricity or water utility application.</string>
+    <string name="independent_notice">Dave is an independent service. It is not an official government, electricity or water utility application.</string>
     <string name="osm_attribution_full">Map data © OpenStreetMap contributors, available under the Open Database License (ODbL). Rendering by Mapsforge.</string>
     <string name="map_strip">Offline map · %1$s · © OpenStreetMap contributors</string>
     <string name="language_note">Language: English. Tigrinya and Arabic are planned.</string>
@@ -37,8 +37,8 @@
     <!-- Onboarding -->
     <string name="welcome">Welcome</string>
     <string name="get_started">Get started</string>
-    <string name="onb_what_title">What BURDEW does</string>
-    <string name="onb_what_body">BURDEW organises a local bill collection service. Customers ask for help paying their electricity or water bill, and a trusted service provider does it for them.</string>
+    <string name="onb_what_title">What Dave does</string>
+    <string name="onb_what_body">Dave organises a local bill collection service. Customers ask for help paying their electricity or water bill, and a trusted service provider does it for them.</string>
     <string name="onb_how_title">How collection works</string>
     <string name="onb_how_body">A request comes in by SMS or is entered here. A provider visits the customer, collects the payment, pays at the utility office, photographs the official receipt and delivers it. Every step is recorded.</string>
     <string name="onb_map_title">GPS and offline maps</string>
@@ -121,7 +121,7 @@
     <!-- Map -->
     <string name="offline_maps">Offline maps</string>
     <string name="no_offline_map">No offline map installed</string>
-    <string name="no_offline_map_body">BURDEW never loads online maps. An administrator must import a Mapsforge .map file once (for example eritrea.map), in Settings → Offline maps. Until then you can still save GPS coordinates and written addresses.</string>
+    <string name="no_offline_map_body">Dave never loads online maps. An administrator must import a Mapsforge .map file once (for example eritrea.map), in Settings → Offline maps. Until then you can still save GPS coordinates and written addresses.</string>
     <string name="region_name">Region name (e.g. asmara, keren)</string>
     <string name="import_map">Import map file</string>
     <string name="map_imported">Map installed</string>
@@ -156,7 +156,7 @@
 
     <!-- Payment -->
     <string name="payment">Payment</string>
-    <string name="payment_hint">Utility bill money belongs to the customer and the utility. It is not BURDEW income.</string>
+    <string name="payment_hint">Utility bill money belongs to the customer and the utility. It is not Dave income.</string>
     <string name="bill_amount">Bill amount (NFA)</string>
     <string name="amount_collected">Collected from customer (NFA)</string>
     <string name="amount_paid">Paid to utility (NFA)</string>
@@ -200,7 +200,7 @@
     <string name="invalid_sms">Enter a valid phone number and a message</string>
     <string name="from_sms">From SMS: %1$s</string>
     <string name="sms_permission_title">Allow SMS?</string>
-    <string name="sms_permission_body">BURDEW can read incoming bill requests sent by SMS and reply with a reference number. Your normal SMS app still receives all messages. Without this permission, enter requests by hand.</string>
+    <string name="sms_permission_body">Dave can read incoming bill requests sent by SMS and reply with a reference number. Your normal SMS app still receives all messages. Without this permission, enter requests by hand.</string>
     <string name="sms_settings">SMS</string>
     <string name="sms_auto_create">Create requests automatically from valid SMS</string>
     <string name="sms_auto_ack">Send acknowledgement / error replies</string>
@@ -216,8 +216,8 @@
     <string name="report_completed">%1$d completed (electricity %2$d, water %3$d)</string>
     <string name="report_not_complete">%1$d not yet complete · %2$d cancelled · %3$d voided</string>
     <string name="utility_money">Utility bill money</string>
-    <string name="utility_money_hint">Passed through to the utility. Not BURDEW revenue.</string>
-    <string name="service_income">BURDEW service</string>
+    <string name="utility_money_hint">Passed through to the utility. Not Dave revenue.</string>
+    <string name="service_income">Dave service</string>
     <string name="provider_earnings">Earnings by provider</string>
     <string name="provider_earnings_line">%1$s: %2$d completed · %3$s</string>
     <string name="outstanding_requests">Open requests (all time): %1$d</string>
@@ -232,4 +232,15 @@
     <string name="restore_warning">Restoring replaces all data on this phone with the backup. A safety copy of the current data is kept first. Continue?</string>
     <string name="restore_done">Restored. Safety copy saved as %1$s. Please sign in again.</string>
     <string name="backup_help">Share the backup file by Bluetooth, Nearby Share or USB. It contains customer data: keep it safe. Receipt photos are not included.</string>
+
+    <!-- Location from customer / navigation -->
+    <string name="navigate">Navigate</string>
+    <string name="satellite_view">Satellite view (needs internet)</string>
+    <string name="no_navigation_app">No navigation app found. Install Organic Maps (works offline with the Eritrea map) or use the Dave offline map.</string>
+    <string name="location_line">📍 %1$s (%2$s)</string>
+    <string name="location_from_customer_gps">from customer\'s phone GPS</string>
+    <string name="location_saved">saved location</string>
+    <string name="timeline">Timeline</string>
+    <string name="messages_from_customer">Messages</string>
+    <string name="locations_received">Locations received</string>
 </resources>

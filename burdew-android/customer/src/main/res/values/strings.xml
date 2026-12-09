@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tigrinya (values-ti) and Arabic (values-ar) translations go in their own folders; check with native speakers. -->
+<resources>
+    <string name="app_name">Dave Customer</string>
+    <string name="tagline">Your Utility Bills, Made Easier.</string>
+    <string name="intro">Ask Dave to pay your electricity or water bill. Fill this in once; next time just tap Send. Works without internet — it sends a normal SMS.</string>
+    <string name="independent_notice">Dave is an independent service, not the government or the utility.</string>
+
+    <string name="service">Which bill?</string>
+    <string name="electricity">Electricity</string>
+    <string name="water">Water</string>
+    <string name="full_name">Your full name</string>
+    <string name="account">Account / meter number</string>
+    <string name="address">Address and landmark (e.g. blue gate behind the church)</string>
+    <string name="note">Note for Dave (optional)</string>
+
+    <string name="location">Your location</string>
+    <string name="location_help">Stand at your house or gate, then tap the button. This helps the Dave worker find you without calling. Uses GPS only, no internet.</string>
+    <string name="no_location_yet">Not shared yet</string>
+    <string name="use_my_location">📍 Use my current location</string>
+    <string name="refresh_location">📍 Update my location</string>
+    <string name="waiting_gps">Finding you by GPS… stand outside for a faster, more exact fix</string>
+    <string name="location_value">📍 %1$s %2$s\nSaved %3$s</string>
+    <string name="weak_fix">Location found, but not very exact (±%1$d m). Moving outside and trying again may help.</string>
+    <string name="gps_off">GPS is turned off. Turn on Location and try again.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="no_permission">Without location permission Dave will use your written address only.</string>
+    <string name="gps_timeout">No GPS signal yet. Go outside and try again, or send with your address only.</string>
+    <string name="clear_location">Remove location</string>
+
+    <string name="send">Send request by SMS</string>
+    <string name="send_hint">Your SMS app opens with the message ready. Press its send button. Normal SMS cost applies.</string>
+    <string name="missing_name">Please write your name</string>
+    <string name="missing_account">Please write your account or meter number</string>
+    <string name="send_without_location">Send without your location? The worker will use your written address.</string>
+    <string name="send_anyway">Send anyway</string>
+    <string name="add_location">Add location</string>
+    <string name="no_sms_app">No SMS app found on this phone</string>
+
+    <string name="office_number">Dave office number</string>
+    <string name="office_number_needed">Enter the Dave office phone number first (from Dave\'s flyer or message).</string>
+    <string name="invalid_number">That phone number does not look right</string>
+    <string name="save">Save</string>
+    <string name="sending_to">Requests go to: %1$s</string>
+    <string name="change">Change</string>
+    <string name="last_sent">Last request sent: %1$s</string>
+    <string name="preview">Message preview</string>
+</resources>

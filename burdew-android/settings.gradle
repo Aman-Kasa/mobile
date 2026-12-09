@@ -13,4 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "burdew-android"
-include ':app'
+include ':app'      // BURDEW: admin and service provider app
+include ':customer' // BURDEW Customer: sends a request SMS with GPS location
+include ':core'     // shared pure-Java rules

@@ -154,9 +154,128 @@ public class CoreLogicTest {
         assertNotEquals(a, c);
     }
 
+    @Test public void repliesUseBrandName() {
+        assertTrue(SmsRequestParser.acknowledgement("R-7KQ4M2", ServiceType.WATER).startsWith("Dave: "));
+        assertTrue(SmsRequestParser.compose(ServiceType.WATER, "A", "", "1", "", null, null, null).startsWith("DAVE\n"));
+    }
+
     @Test public void repliesFitOneSms() {
         assertTrue(SmsRequestParser.acknowledgement("R-7KQ4M2", ServiceType.ELECTRICITY).length() <= 160);
         assertTrue(SmsRequestParser.rejection(Arrays.asList("Missing ACCOUNT")).length() <= 160);
+    }
+
+    // ---------- Location in SMS ----------
+
+    @Test public void readsLocLineFromCustomerApp() {
+        String sms = "DAVE\nSERVICE: WATER\nNAME: Selam\nACCOUNT: W-77\nADDRESS: Godaif\nLOC: 15.32291,38.92513 ~12m";
+        SmsRequestParser.Result r = SmsRequestParser.parse(sms, "07123456");
+        assertTrue(r.errors.toString(), r.valid);
+        assertTrue(r.hasLocation());
+        assertEquals(15.32291, r.latitude, 1e-9);
+        assertEquals(38.92513, r.longitude, 1e-9);
+        assertEquals(12f, r.accuracy, 0.01f);
+    }
+
+    @Test public void composeRoundTripsThroughParser() {
+        String sms = SmsRequestParser.compose(ServiceType.ELECTRICITY, "Abel; Tesfay", "Street 5\nblue gate", "884213",
+                null, 15.338012, 38.931277, 8.4f);
+        SmsRequestParser.Result r = SmsRequestParser.parse(sms, "+2917555444");
+        assertTrue(r.errors.toString(), r.valid);
+        assertEquals(ServiceType.ELECTRICITY, r.service);
+        assertEquals("Abel, Tesfay", r.name);              // separators inside values are neutralised
+        assertEquals("Street 5, blue gate", r.address);
+        assertEquals("884213", r.account);
+        assertEquals("+2917555444", r.phone);
+        assertEquals(15.33801, r.latitude, 1e-9);           // 5 decimals is about 1 metre
+        assertEquals(38.93128, r.longitude, 1e-9);
+        assertEquals(8f, r.accuracy, 0.01f);
+        assertTrue(SmsRequestParser.looksLikeRequest(sms));
+    }
+
+    @Test public void composeWithoutLocationStillValid() {
+        String sms = SmsRequestParser.compose(ServiceType.WATER, "A", "", "1", "", null, null, null);
+        SmsRequestParser.Result r = SmsRequestParser.parse(sms, "07111222");
+        assertTrue(r.valid);
+        assertFalse(r.hasLocation());
+        assertFalse(sms.contains("LOC"));
+    }
+
+    @Test public void readsGoogleMapsLinksAnywhereInMessage() {
+        String base = "SERVICE: E\nNAME: A\nACCOUNT: 1\n";
+        double[][] expected = {{15.3229, 38.9251}};
+        String[] links = {
+                "https://maps.google.com/?q=15.3229,38.9251",
+                "https://www.google.com/maps/place/x/@15.3229,38.9251,17z",
+                "geo:15.3229,38.9251",
+                "https://www.google.com/maps/search/?api=1&query=15.3229%2C38.9251",
+        };
+        for (String link : links) {
+            SmsRequestParser.Result r = SmsRequestParser.parse(base + link, "07111222");
+            assertTrue(link, r.hasLocation());
+            assertEquals(link, expected[0][0], r.latitude, 1e-9);
+            assertEquals(link, expected[0][1], r.longitude, 1e-9);
+        }
+    }
+
+    @Test public void badOrMissingLocationNeverBlocksRequest() {
+        String base = "SERVICE: E\nNAME: A\nACCOUNT: 15.5\nADDRESS: house 12.34, 56.78 street\n";
+        SmsRequestParser.Result r = SmsRequestParser.parse(base + "LOC: here", "07111222");
+        assertTrue(r.valid);
+        assertFalse(r.hasLocation());                       // numbers in ADDRESS/ACCOUNT are not taken as GPS
+        assertFalse(SmsRequestParser.parse(base + "LOC: 95.0,38.0", "07111222").hasLocation()); // out of range
+        assertFalse(SmsRequestParser.parse(base + "LOC: 0.000,0.000", "07111222").hasLocation()); // no-fix placeholder
+        assertFalse(SmsRequestParser.parse(base + "https://maps.app.goo.gl/abc123", "07111222").hasLocation()); // short link: needs internet
+    }
+
+    @Test public void coordinatesAcceptCommonFormats() {
+        assertArrayEquals(new double[]{15.3229, 38.9251}, SmsRequestParser.coordinates("15.3229, 38.9251"), 1e-9);
+        assertArrayEquals(new double[]{15.3229, 38.9251}, SmsRequestParser.coordinates("15.3229 38.9251"), 1e-9);
+        assertArrayEquals(new double[]{-1.9441, 30.0619}, SmsRequestParser.coordinates("-1.9441,30.0619"), 1e-9);
+        assertNull(SmsRequestParser.coordinates("12,34"));  // too imprecise to be a GPS fix
+    }
+
+    // ---------- Asmara time and Ge'ez calendar ----------
+
+    /** UTC millis for a given UTC date-time. */
+    private static long utc(int y, int mo, int d, int h, int mi) {
+        java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        c.clear();
+        c.set(y, mo - 1, d, h, mi);
+        return c.getTimeInMillis();
+    }
+
+    @Test public void showsAsmaraTimeWhateverThePhoneZone() {
+        long t = utc(2026, 12, 9, 7, 42); // 07:42 UTC = 10:42 Asmara = 09:42 Kigali
+        java.util.TimeZone saved = java.util.TimeZone.getDefault();
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Africa/Kigali"));
+            assertEquals("Wed 09 Dec 2026, 10:42", EritreanTime.gregorian(t));
+        } finally {
+            java.util.TimeZone.setDefault(saved);
+        }
+    }
+
+    @Test public void dayRollsOverAtAsmaraMidnight() {
+        long t = utc(2026, 12, 9, 21, 30); // 00:30 on the 10th in Asmara
+        assertEquals("10 Dec 2026", EritreanTime.gregorianDate(t));
+        assertEquals(utc(2026, 12, 9, 21, 0), EritreanTime.startOfDay(t));
+    }
+
+    @Test public void geezCalendarKnownDates() {
+        // New Year (1 Meskerem 2019) fell on 11 September 2026.
+        assertArrayEquals(new int[]{2019, 1, 1}, EritreanTime.geez(utc(2026, 9, 11, 9, 0)));
+        assertArrayEquals(new int[]{2018, 13, 5}, EritreanTime.geez(utc(2026, 9, 10, 9, 0)));  // last day of Pagume
+        assertArrayEquals(new int[]{2019, 3, 30}, EritreanTime.geez(utc(2026, 12, 9, 9, 0)));  // 30 Hidar
+        assertArrayEquals(new int[]{2019, 4, 29}, EritreanTime.geez(utc(2027, 1, 7, 9, 0)));   // Christmas (Lidet), 29 Tahsas
+        // Leap year before Gregorian 2027: Pagume 2019 has 6 days, New Year 2020 is 12 Sep 2027.
+        assertArrayEquals(new int[]{2019, 13, 6}, EritreanTime.geez(utc(2027, 9, 11, 9, 0)));
+        assertArrayEquals(new int[]{2020, 1, 1}, EritreanTime.geez(utc(2027, 9, 12, 9, 0)));
+        assertArrayEquals(new int[]{2016, 1, 1}, EritreanTime.geez(utc(2023, 9, 12, 9, 0)));
+    }
+
+    @Test public void fullStampHasBothCalendars() {
+        String s = EritreanTime.full(utc(2026, 12, 9, 7, 42));
+        assertEquals("Wed 09 Dec 2026, 10:42 EAT · ረቡዕ 30 ሕዳር 2019 ዓ.ም", s);
     }
 
     // ---------- Passwords ----------

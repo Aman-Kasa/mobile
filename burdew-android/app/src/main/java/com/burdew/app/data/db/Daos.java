@@ -75,6 +75,7 @@ public final class Daos {
         public String address;
         public int priority;
         public long createdAt;
+        public boolean hasLocation;
     }
 
     @Dao
@@ -87,7 +88,8 @@ public final class Daos {
         @Query("SELECT COUNT(*) FROM service_requests WHERE requestCode = :code") int codeExists(String code);
 
         String ROW = "SELECT r.requestId, r.requestCode, c.fullName AS customerName, c.phoneNumber AS customerPhone, "
-                + "u.fullName AS providerName, r.serviceType, r.requestStatus, r.address, r.priority, r.createdAt "
+                + "u.fullName AS providerName, r.serviceType, r.requestStatus, r.address, r.priority, r.createdAt, "
+                + "(r.latitude IS NOT NULL AND r.longitude IS NOT NULL) AS hasLocation "
                 + "FROM service_requests r JOIN customers c ON c.customerId = r.customerId "
                 + "LEFT JOIN users u ON u.userId = r.assignedProviderId ";
 
@@ -114,6 +116,12 @@ public final class Daos {
         @Query("SELECT * FROM service_requests WHERE customerId = :customerId AND serviceType = :service "
                 + "AND accountReference = :account AND requestStatus NOT IN ('RECEIPT_DELIVERED','CANCELLED','FAILED') LIMIT 1")
         ServiceRequest findOpenDuplicate(String customerId, String service, String account);
+
+        /** Open jobs that have a position, for the map. Providers see only their own (providerId set). */
+        @Query("SELECT * FROM service_requests WHERE latitude IS NOT NULL AND longitude IS NOT NULL "
+                + "AND requestStatus NOT IN ('RECEIPT_DELIVERED','CANCELLED') "
+                + "AND (:providerId IS NULL OR assignedProviderId = :providerId) ORDER BY priority DESC, createdAt")
+        List<ServiceRequest> openWithLocation(String providerId);
 
         @Query("SELECT * FROM service_requests") List<ServiceRequest> dumpAll();
     }
@@ -193,6 +201,10 @@ public final class Daos {
         @Query("SELECT * FROM sms_messages WHERE (:status IS NULL OR processingStatus = :status) ORDER BY receivedAt DESC LIMIT 300")
         LiveData<List<SmsMessage>> list(String status);
 
+        /** Every message to or from this customer's number, newest first. */
+        @Query("SELECT * FROM sms_messages WHERE phoneNumber = :phone OR phoneNumber = :rawLocal ORDER BY receivedAt DESC LIMIT 100")
+        LiveData<List<SmsMessage>> forPhone(String phone, String rawLocal);
+
         @Query("SELECT COUNT(*) FROM sms_messages WHERE processingStatus = 'FAILED_PARSE'")
         LiveData<Integer> needsAttention();
     }
@@ -200,6 +212,9 @@ public final class Daos {
     @Dao
     public interface LocationDao {
         @Insert void insert(LocationRecord l);
+
+        @Query("SELECT * FROM location_records WHERE customerId = :customerId ORDER BY capturedAt DESC LIMIT 50")
+        LiveData<List<LocationRecord>> forCustomer(String customerId);
     }
 
     @Dao

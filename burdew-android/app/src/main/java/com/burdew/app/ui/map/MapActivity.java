@@ -132,6 +132,7 @@ public class MapActivity extends BaseActivity {
             Button search = barButton(bar, R.string.search);
             search.setOnClickListener(v -> searchCustomers());
             loadCustomerMarkers();
+            loadRequestMarkers(); // drawn after customers, so open jobs sit on top
         }
         setContentView(root);
     }
@@ -177,6 +178,37 @@ public class MapActivity extends BaseActivity {
                         + String.format(Locale.ROOT, "\n%.6f, %.6f", c.latitude, c.longitude))
                 .setPositiveButton(R.string.open, (d, w) -> startActivity(new Intent(this, CustomerEditActivity.class)
                         .putExtra(CustomerEditActivity.EXTRA_ID, c.customerId)))
+                .setNeutralButton(R.string.navigate, (d, w) -> Ui.navigate(this, c.latitude, c.longitude, c.fullName))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** Yellow pins: open jobs (providers see only their own). Teal pins: saved customers. */
+    private void loadRequestMarkers() {
+        repo().openRequestsWithLocation(session().providerFilter(), r -> {
+            if (failed(r) || mapView == null) return;
+            Bitmap icon = pin(R.color.burdew_accent);
+            for (com.burdew.app.data.db.Entities.ServiceRequest req : r.value) {
+                Marker m = new Marker(new LatLong(req.latitude, req.longitude), icon, 0, 0) {
+                    @Override
+                    public boolean onTap(LatLong tap, Point layerXY, Point tapXY) {
+                        if (!contains(layerXY, tapXY)) return false;
+                        showRequest(req);
+                        return true;
+                    }
+                };
+                mapView.getLayerManager().getLayers().add(m);
+            }
+        });
+    }
+
+    private void showRequest(com.burdew.app.data.db.Entities.ServiceRequest req) {
+        new AlertDialog.Builder(this).setTitle(req.requestCode + " · " + Ui.label(req.requestStatus))
+                .setMessage(Ui.label(req.serviceType) + "\n" + (req.address == null ? "" : req.address + "\n")
+                        + Ui.stamp(req.createdAt))
+                .setPositiveButton(R.string.open, (d, w) -> startActivity(new Intent(this,
+                        com.burdew.app.ui.requests.RequestDetailActivity.class)
+                        .putExtra(com.burdew.app.ui.requests.RequestDetailActivity.EXTRA_ID, req.requestId)))
+                .setNeutralButton(R.string.navigate, (d, w) -> Ui.navigate(this, req.latitude, req.longitude, req.requestCode))
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 

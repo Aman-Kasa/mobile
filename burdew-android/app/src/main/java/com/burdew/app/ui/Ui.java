@@ -23,8 +23,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.text.DateFormat;
-import java.util.Date;
 
 /**
  * Small form toolkit. Forms are built in code from string resources, which keeps
@@ -153,12 +151,39 @@ public final class Ui {
         Toast.makeText(c, msg, Toast.LENGTH_LONG).show();
     }
 
+    /** Compact Asmara time for lists: "Wed 09 Dec 2026, 10:42 EAT". */
     public static String dateTime(long millis) {
-        return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(millis));
+        return com.burdew.app.core.EritreanTime.gregorian(millis) + " EAT";
     }
 
+    /** "09 Dec 2026" (Asmara day). */
     public static String date(long millis) {
-        return DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(millis));
+        return com.burdew.app.core.EritreanTime.gregorianDate(millis);
+    }
+
+    /** Full record stamp with both calendars: "Wed 09 Dec 2026, 10:42 EAT · ረቡዕ 30 ሕዳር 2019 ዓ.ም". */
+    public static String stamp(long millis) {
+        return com.burdew.app.core.EritreanTime.full(millis);
+    }
+
+    /**
+     * Hands the destination to any installed navigation app (Google Maps, Organic Maps, OsmAnd…).
+     * Organic Maps / OsmAnd navigate fully offline once their Eritrea map is downloaded.
+     */
+    public static void navigate(android.app.Activity a, double lat, double lon, String label) {
+        String q = String.format(java.util.Locale.ROOT, "%.6f,%.6f", lat, lon);
+        String name = label == null ? "" : "(" + label.replaceAll("[()]", "") + ")";
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("geo:" + q + "?q=" + q + name));
+        if (i.resolveActivity(a.getPackageManager()) != null) a.startActivity(android.content.Intent.createChooser(i, a.getString(R.string.navigate)));
+        else toast(a, a.getString(R.string.no_navigation_app));
+    }
+
+    /** Satellite / 3D view in Google's own app or website — needs internet. */
+    public static void satellite(android.app.Activity a, double lat, double lon) {
+        String url = String.format(java.util.Locale.ROOT,
+                "https://www.google.com/maps/@?api=1&map_action=map&center=%.6f,%.6f&zoom=19&basemap=satellite", lat, lon);
+        a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)));
     }
 
     /** Human label for an enum such as IN_PROGRESS -> "In progress". */

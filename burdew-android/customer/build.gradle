@@ -1,0 +1,45 @@
+// Dave Customer: lets a customer send a bill-collection request by SMS, with their GPS position.
+// Needs no internet and has no INTERNET permission at all.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.burdew.customer'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.burdew.customer'
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+
+        // The Dave office (admin phone) number customers text. Set it before giving the app out,
+        // e.g. '"+2917123456"'. Customers can also change it inside the app.
+        buildConfigField 'String', 'OFFICE_NUMBER', '""'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+}

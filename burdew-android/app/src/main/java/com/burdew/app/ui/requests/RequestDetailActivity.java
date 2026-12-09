@@ -111,7 +111,7 @@ public class RequestDetailActivity extends BaseActivity {
         Ui.text(info, getString(R.string.account_reference) + ": " + nz(request.accountReference));
         Ui.text(info, getString(R.string.address) + ": " + nz(request.address));
         if (request.description != null) Ui.text(info, getString(R.string.additional_instructions) + ": " + request.description);
-        Ui.muted(info, getString(R.string.created_at, Ui.dateTime(request.createdAt)) + " · " + Ui.label(request.source));
+        Ui.muted(info, getString(R.string.created_at, Ui.stamp(request.createdAt)) + " · " + Ui.label(request.source));
         TextView cust = Ui.text(info, "…");
         TextView prov = Ui.muted(info, "");
         repo().getCustomer(request.customerId, r -> {
@@ -126,8 +126,15 @@ public class RequestDetailActivity extends BaseActivity {
             });
         } else prov.setText(R.string.unassigned);
         if (request.latitude != null) {
+            Ui.text(info, getString(R.string.location_line, String.format(Locale.ROOT, "%.5f, %.5f",
+                    request.latitude, request.longitude), getString("SMS".equals(request.source)
+                    ? R.string.location_from_customer_gps : R.string.location_saved)));
+            Ui.button(info, R.string.navigate, false, v -> Ui.navigate(this, request.latitude, request.longitude, request.requestCode));
             Ui.button(info, R.string.show_on_map, true, v -> startActivity(new Intent(this, MapActivity.class)
                     .putExtra(MapActivity.EXTRA_LAT, request.latitude).putExtra(MapActivity.EXTRA_LON, request.longitude)));
+            Ui.button(info, R.string.satellite_view, true, v -> Ui.satellite(this, request.latitude, request.longitude));
+        } else {
+            Ui.muted(info, getString(R.string.no_location));
         }
     }
 
@@ -320,7 +327,7 @@ public class RequestDetailActivity extends BaseActivity {
             receipts.removeAllViews();
             if (list.isEmpty()) { Ui.muted(receipts, getString(R.string.no_receipts)); return; }
             for (Receipt rc : list) {
-                Ui.muted(receipts, Ui.dateTime(rc.capturedAt) + (rc.receiptReference == null ? "" : " · " + rc.receiptReference));
+                Ui.muted(receipts, Ui.stamp(rc.capturedAt) + (rc.receiptReference == null ? "" : " · " + rc.receiptReference));
                 if (rc.imagePath != null && new File(rc.imagePath).exists()) {
                     ImageView img = new ImageView(this);
                     img.setAdjustViewBounds(true);
@@ -345,7 +352,7 @@ public class RequestDetailActivity extends BaseActivity {
         history.removeAllViews();
         for (AuditLog l : logs) {
             String change = l.previousValue == null ? nz(l.newValue) : l.previousValue + " → " + nz(l.newValue);
-            Ui.muted(history, String.format(Locale.ROOT, "%s · %s · %s", Ui.dateTime(l.timestamp), Ui.label(l.action), change));
+            Ui.muted(history, String.format(Locale.ROOT, "%s · %s · %s", Ui.stamp(l.timestamp), Ui.label(l.action), change));
         }
     }
 }

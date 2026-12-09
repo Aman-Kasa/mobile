@@ -73,6 +73,36 @@ public class CustomerEditActivity extends BaseActivity {
             Ui.button(h, R.string.new_request_for_customer, true, v -> startActivity(
                     new Intent(this, RequestEditActivity.class).putExtra(RequestEditActivity.EXTRA_CUSTOMER, customer.customerId)));
         }
+        Ui.section(h, R.string.locations_received);
+        LinearLayout locs = Ui.column(this);
+        h.addView(locs);
+        repo().db().locations().forCustomer(customer.customerId).observe(this, rows -> {
+            locs.removeAllViews();
+            if (rows.isEmpty()) Ui.muted(locs, getString(R.string.empty_list));
+            for (com.burdew.app.data.db.Entities.LocationRecord l : rows) {
+                String acc = l.accuracy == null ? "" : String.format(java.util.Locale.ROOT, " ±%.0f m", l.accuracy);
+                TextView t = Ui.text(locs, Ui.stamp(l.capturedAt) + "\n📍 " + String.format(java.util.Locale.ROOT,
+                        "%.5f, %.5f", l.latitude, l.longitude) + acc + " · " + Ui.label(l.locationSource));
+                t.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
+                t.setOnClickListener(v -> Ui.navigate(this, l.latitude, l.longitude, customer.fullName));
+            }
+        });
+
+        Ui.section(h, R.string.messages_from_customer);
+        LinearLayout msgs = Ui.column(this);
+        h.addView(msgs);
+        // SMS store the sender as the network delivered it; match the local form too (07…).
+        String local = customer.phoneNumber.startsWith("+291") ? "0" + customer.phoneNumber.substring(4) : customer.phoneNumber;
+        repo().db().sms().forPhone(customer.phoneNumber, local).observe(this, rows -> {
+            msgs.removeAllViews();
+            if (rows.isEmpty()) Ui.muted(msgs, getString(R.string.empty_list));
+            for (com.burdew.app.data.db.Entities.SmsMessage m : rows) {
+                Ui.muted(msgs, ("OUT".equals(m.messageType) ? "→ " : "← ") + Ui.stamp(m.receivedAt)
+                        + " · " + Ui.label(m.processingStatus));
+                Ui.text(msgs, m.messageBody);
+            }
+        });
+
         Ui.section(h, R.string.previous_requests);
         LinearLayout reqs = Ui.column(this);
         h.addView(reqs);
@@ -81,7 +111,7 @@ public class CustomerEditActivity extends BaseActivity {
             if (rows.isEmpty()) Ui.muted(reqs, getString(R.string.empty_list));
             for (com.burdew.app.data.db.Daos.RequestRow r : rows) {
                 TextView t = Ui.text(reqs, r.requestCode + " · " + Ui.label(r.serviceType) + " · "
-                        + Ui.label(r.requestStatus) + " · " + Ui.date(r.createdAt));
+                        + Ui.label(r.requestStatus) + "\n" + Ui.stamp(r.createdAt));
                 t.setPadding(0, Ui.dp(this, 6), 0, Ui.dp(this, 6));
                 t.setOnClickListener(v -> startActivity(new Intent(this, RequestDetailActivity.class)
                         .putExtra(RequestDetailActivity.EXTRA_ID, r.requestId)));
@@ -94,7 +124,7 @@ public class CustomerEditActivity extends BaseActivity {
             txs.removeAllViews();
             if (rows.isEmpty()) Ui.muted(txs, getString(R.string.empty_list));
             for (com.burdew.app.data.db.Daos.TxRow t : rows) {
-                Ui.text(txs, Ui.date(t.transactionDate) + " · " + Ui.label(t.serviceType) + " · "
+                Ui.text(txs, Ui.stamp(t.transactionDate) + "\n" + Ui.label(t.serviceType) + " · "
                         + Money.format(t.billAmount) + " · " + Ui.label(t.paymentStatus) + (t.voided ? " · VOID" : ""));
             }
         });

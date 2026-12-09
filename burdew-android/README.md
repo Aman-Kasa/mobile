@@ -1,9 +1,17 @@
-# BURDEW — Android (v0.1.0)
+# Dave (BURDEW) — Android (v0.2.0)
 
-Offline-first electricity and water bill collection for Asmara, Eritrea.
-Native Android app in Java. Room/SQLite, platform GPS (no Google Play Services), Mapsforge offline OpenStreetMap, native SMS.
+Offline-first electricity and water bill collection for Asmara, Eritrea. **Two apps, linked by SMS, no internet needed:**
 
-> BURDEW is an independent service. It is not an official government or utility application.
+| App | Module | Who | What |
+|---|---|---|---|
+| **Dave** | `:app` | Admin + service providers | Receives requests by SMS, stores everything (Asmara time + Ge'ez date), map, payments, receipts, reports |
+| **Dave Customer** | `:customer` | Customers | One form: details + GPS location → opens the phone's SMS app with the request ready. No internet, no SMS permission. |
+
+`:core` is shared pure-Java logic (SMS format, rules, calendars), unit-tested.
+
+The product name is **Dave** (`core/Brand.java` + `app_name` in each `strings.xml`). Package names stay `com.burdew.*` (technical only).
+
+> Dave is an independent service. It is not an official government or utility application.
 
 ---
 
@@ -11,12 +19,45 @@ Native Android app in Java. Room/SQLite, platform GPS (no Google Play Services),
 
 | Area | State |
 |---|---|
-| Core business rules (`core/`): status transitions + roles, earnings, payment-evidence rules, SMS parser, duplicate fingerprint, phone normalization, PBKDF2 password hashing, money math | **Written and tested.** 21 JUnit tests pass (`app/src/test/.../CoreLogicTest.java`), including the RFC PBKDF2-SHA256 test vectors and the spec's 50/500/5,000 NFA examples. |
-| Everything Android (Room DB, screens, GPS, map, SMS, camera, backup) | **Written, never compiled.** The workspace this was written in has no Android SDK, so nothing Android-specific has been built or run yet. Expect a handful of compile fixes on the first build. |
+| Core business rules (`:core`): status transitions + roles, earnings, payment-evidence rules, SMS parser, duplicate fingerprint, phone normalization, PBKDF2 password hashing, money math | **Written and tested.** 32 JUnit tests pass (`core/src/test/.../CoreLogicTest.java`), incl. SMS location formats, Asmara time and the Ge'ez calendar (leap years), including the RFC PBKDF2-SHA256 test vectors and the spec's 50/500/5,000 NFA examples. |
+| Admin app (`:app`) | v0.1 built and installed on a phone. v0.2 changes (location, timeline, navigate, Asmara time) written but not yet compiled. |
+| Customer app (`:customer`) | **New, not yet compiled.** |
 
 Nothing below is "working" until it has been built and run on a phone.
 
-## Open and build
+## Build both apps
+
+```bash
+./gradlew test             # core rules (32 tests)
+./gradlew assembleDebug    # builds both APKs
+```
+- Admin app: `app/build/outputs/apk/debug/app-debug.apk`
+- Customer app: `customer/build/outputs/apk/debug/customer-debug.apk`
+
+**Before giving the customer app out**, set the admin phone number in `customer/build.gradle`:
+`buildConfigField 'String', 'OFFICE_NUMBER', '"+2917XXXXXX"'` (customers can also type it in the app).
+
+## How a customer's location reaches the admin
+
+1. Customer opens **Dave Customer**, fills name / account / address once, stands at their gate, taps **Use my current location** (GPS, no data).
+2. Taps **Send** → their SMS app opens with:
+   ```
+   DAVE
+   SERVICE: WATER
+   NAME: Selam Tesfay
+   ACCOUNT: W-77
+   ADDRESS: Godaif, blue gate behind the church
+   LOC: 15.32291,38.92513 ~12m
+   ```
+3. The admin phone's **Dave** app stores the message, creates the customer + request, saves the location (with time and accuracy), and replies with a reference.
+4. Admin/provider opens the request → **Navigate** (any nav app; Organic Maps works offline), **Show on map** (Dave's offline map, yellow pin), or **Satellite view** (Google, needs internet).
+
+Customers without the app can still type the SMS, or paste a Google Maps link containing coordinates (`?q=lat,lon`, `@lat,lon`, `geo:`). Short `maps.app.goo.gl` links can't be read offline.
+
+## Dates and times
+Every record is stored in UTC and **shown in Asmara time (EAT, UTC+3)** whatever the phone's zone, with the **Ge'ez date in Tigrinya**, e.g. `Wed 09 Dec 2026, 10:42 EAT · ረቡዕ 30 ሕዳር 2019 ዓ.ም`. CSV exports carry both. Reports' Today/Week/Month use Asmara days.
+
+## Open and build (details)
 
 1. Open the `burdew-android` folder in Android Studio (Koala or newer). Let Gradle sync. It downloads AGP 8.5.2, Room 2.6.1, Mapsforge 0.21.0, and so on.
 2. Run the unit tests: `./gradlew test`

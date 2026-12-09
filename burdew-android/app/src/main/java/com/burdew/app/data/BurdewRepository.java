@@ -306,6 +306,10 @@ public class BurdewRepository {
 
     public void customersWithLocation(Callback<List<Customer>> cb) { async(() -> db.customers().withLocation(), cb); }
 
+    public void openRequestsWithLocation(@Nullable String providerId, Callback<List<ServiceRequest>> cb) {
+        async(() -> db.requests().openWithLocation(providerId), cb);
+    }
+
     // ------------------------------------------------------------------ requests
 
     public void getRequest(String id, Callback<ServiceRequest> cb) { async(() -> db.requests().get(id), cb); }
@@ -561,9 +565,18 @@ public class BurdewRepository {
                     c.address = p.address;
                     c.accountReference = p.account;
                     c.defaultService = p.service;
+                    if (p.hasLocation()) { c.latitude = p.latitude; c.longitude = p.longitude; }
                     c.createdAt = c.updatedAt = now;
                     db.customers().insert(c);
                     audit("Customer", c.customerId, "CREATE_FROM_SMS", null, c.fullName);
+                } else if (p.hasLocation() && !c.hasLocation()) {
+                    // First GPS position we get for a known customer becomes their saved location.
+                    // An existing saved location is kept: the request below carries the fresh one.
+                    c.latitude = p.latitude;
+                    c.longitude = p.longitude;
+                    c.updatedAt = now;
+                    db.customers().update(c);
+                    audit("Customer", c.customerId, "LOCATION_FROM_SMS", null, p.latitude + "," + p.longitude);
                 }
                 ServiceRequest r = new ServiceRequest();
                 r.customerId = c.customerId;
@@ -572,7 +585,20 @@ public class BurdewRepository {
                 r.address = p.address;
                 r.description = p.note;
                 r.source = "SMS";
+                if (p.hasLocation()) { r.latitude = p.latitude; r.longitude = p.longitude; }
                 r = createRequestInTx(r);
+                if (p.hasLocation()) {
+                    LocationRecord l = new LocationRecord();
+                    l.locationId = Ids.uuid();
+                    l.customerId = c.customerId;
+                    l.requestId = r.requestId;
+                    l.latitude = p.latitude;
+                    l.longitude = p.longitude;
+                    l.accuracy = p.accuracy;
+                    l.capturedAt = now;
+                    l.locationSource = "SMS";
+                    db.locations().insert(l);
+                }
                 m.relatedRequestId = r.requestId;
                 m.processingStatus = out.status = "PROCESSED";
                 out.requestCode = r.requestCode;

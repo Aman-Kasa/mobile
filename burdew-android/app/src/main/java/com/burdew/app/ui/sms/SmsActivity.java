@@ -67,7 +67,7 @@ public class SmsActivity extends BaseActivity {
         });
 
         adapter = new RowAdapter<>(m -> new String[]{
-                ("OUT".equals(m.messageType) ? "→ " : "← ") + m.phoneNumber + " · " + Ui.dateTime(m.receivedAt),
+                ("OUT".equals(m.messageType) ? "→ " : "← ") + m.phoneNumber + "\n" + Ui.stamp(m.receivedAt),
                 m.messageBody + (m.error == null ? "" : "\n⚠ " + m.error),
                 Ui.label(m.processingStatus)
         }, this::open);

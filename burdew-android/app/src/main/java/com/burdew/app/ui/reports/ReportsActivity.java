@@ -22,7 +22,6 @@ import com.burdew.app.ui.requests.ReceiptPhotos;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,16 +50,14 @@ public class ReportsActivity extends BaseActivity {
         });
     }
 
+    /** Period boundaries are Asmara days, whatever the phone's time zone. */
     private long startOf(int period) {
-        Calendar c = Calendar.getInstance();
-        c.set(Calendar.HOUR_OF_DAY, 0);
-        c.set(Calendar.MINUTE, 0);
-        c.set(Calendar.SECOND, 0);
-        c.set(Calendar.MILLISECOND, 0);
+        long now = System.currentTimeMillis();
+        long today = com.burdew.app.core.EritreanTime.startOfDay(now);
         switch (period) {
-            case 0: return c.getTimeInMillis();
-            case 1: c.add(Calendar.DAY_OF_YEAR, -6); return c.getTimeInMillis();
-            case 2: c.set(Calendar.DAY_OF_MONTH, 1); return c.getTimeInMillis();
+            case 0: return today;
+            case 1: return today - 6L * 24 * 60 * 60 * 1000;
+            case 2: return com.burdew.app.core.EritreanTime.startOfMonth(now);
             default: return 0;
         }
     }

@@ -47,7 +47,8 @@ public class RequestListActivity extends BaseActivity {
         String[] priorities = {null, getString(R.string.priority_high), getString(R.string.priority_urgent)};
         adapter = new RowAdapter<>(r -> new String[]{
                 r.requestCode + " · " + r.customerName,
-                Ui.label(r.serviceType) + " · " + (r.address == null ? r.customerPhone : r.address)
+                (r.hasLocation ? "📍 " : "") + Ui.label(r.serviceType) + " · " + Ui.dateTime(r.createdAt) + " · "
+                        + (r.address == null ? r.customerPhone : r.address)
                         + (r.providerName == null ? "" : " · " + r.providerName)
                         + (r.priority > 0 && r.priority < priorities.length ? " · " + priorities[r.priority] : ""),
                 Ui.label(r.requestStatus)

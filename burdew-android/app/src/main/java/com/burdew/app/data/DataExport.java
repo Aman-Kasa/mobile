@@ -51,11 +51,13 @@ public final class DataExport {
         File f = new File(exportDir(c), "burdew-transactions-" + stamp() + ".csv");
         try (Writer w = new OutputStreamWriter(new FileOutputStream(f), Charset.forName("UTF-8"))) {
             w.write('﻿'); // BOM so Excel reads Tigrinya/Arabic names correctly
-            w.write("date,request,customer,provider,service,bill_nfa,collected_nfa,paid_to_utility_nfa,"
+            w.write("date_eat,date_geez,request,customer,provider,service,bill_nfa,collected_nfa,paid_to_utility_nfa,"
                     + "service_charge_nfa,provider_fee_nfa,payment_status,request_status,receipt_ref,voided\n");
             SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT);
+            df.setTimeZone(java.util.TimeZone.getTimeZone("GMT+03:00")); // Asmara time
             for (TxRow t : rows) {
-                w.write(csv(df.format(new Date(t.transactionDate))) + "," + csv(t.requestCode) + "," + csv(t.customerName) + ","
+                w.write(csv(df.format(new Date(t.transactionDate))) + "," + csv(com.burdew.app.core.EritreanTime.geezText(t.transactionDate))
+                        + "," + csv(t.requestCode) + "," + csv(t.customerName) + ","
                         + csv(t.providerName) + "," + t.serviceType + "," + Money.plain(t.billAmount) + ","
                         + Money.plain(t.amountCollected) + "," + Money.plain(t.amountPaid) + "," + Money.plain(t.serviceCharge) + ","
                         + Money.plain(t.providerFee) + "," + t.paymentStatus + "," + t.requestStatus + ","
@@ -124,13 +126,13 @@ public final class DataExport {
             d = SQLiteDatabase.openDatabase(f.getPath(), null, SQLiteDatabase.OPEN_READONLY);
             try (Cursor cur = d.rawQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN "
                     + "('customers','users','service_requests','transactions')", null)) {
-                if (!cur.moveToFirst() || cur.getInt(0) != 4) throw new IOException("Not a BURDEW backup");
+                if (!cur.moveToFirst() || cur.getInt(0) != 4) throw new IOException("Not a Dave backup");
             }
             try (Cursor cur = d.rawQuery("PRAGMA integrity_check", null)) {
                 if (!cur.moveToFirst() || !"ok".equalsIgnoreCase(cur.getString(0))) throw new IOException("Backup file is damaged");
             }
             // A backup from a newer app version cannot be opened by this one (Room would refuse to downgrade).
-            if (d.getVersion() > SCHEMA_VERSION) throw new IOException("Backup is from a newer BURDEW version; update the app first");
+            if (d.getVersion() > SCHEMA_VERSION) throw new IOException("Backup is from a newer Dave version; update the app first");
         } catch (android.database.sqlite.SQLiteException e) {
             throw new IOException("Not a valid database file");
         } finally {
